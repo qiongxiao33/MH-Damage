@@ -8,9 +8,13 @@ const label=({q,m})=>q.label.includes(m.name)?q.label:q.label+' · '+m.name;
 const overrides=new Map();
 let catalog=[],page=0,rows=[];
 const limit=16;
+function totalAugment(){
+  const input=el('aug');
+  return Math.trunc(input.valueAsNumber||0)*Number(el('augUnit').value);
+}
 function options(entry){
   return {hp:number('hp',1,99999,150),defense:overrides.get(entry.key)??entry.armor.defense,
-    augment:number('aug',-20,30,5),ice:Number(el('ice').value),normal:el('state').value==='normal'};
+    augment:totalAugment()/5,ice:Number(el('ice').value),normal:el('state').value==='normal'};
 }
 function compare(){
   const entry=catalog.find(e=>e.q.id==='ar300-valstrax');
@@ -25,6 +29,8 @@ function compare(){
   }).join('');
 }
 function draw(){
+  const sum=totalAugment();
+  el('augSum').textContent='五件合计 '+(sum>0?'+':'')+sum+' 防';
   compare();
   rows=[columns.map(c=>c==='多目标倍率'?'附加修正（多目标、特别探究或最大活性）':c)];
   const groups=[],sel=el('sel').value,game=el('game').value;
@@ -165,6 +171,7 @@ function start(db){
     sel.value='-1';
   }
   list();
+  el('aug').onchange=()=>{el('aug').value=Math.trunc(el('aug').valueAsNumber||0);draw()};
   document.querySelector('nav').oninput=el('gear').onchange=el('ice').onchange=e=>{
     if(e.target===el('game')){filter.value='';list();}
     if(e.target===filter){el('game').value='';list();}
