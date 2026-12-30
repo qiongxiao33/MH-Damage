@@ -81,8 +81,15 @@ function draw(){
       '</tr></thead><tbody>'+body+'</tbody></table></div></section>';
   }).join('')||'没有匹配的招式';
 }
+// Key by quest and target, never infer an encounter from a species or its attack value.
+const worldRanks=new Map([
+  ['winter','arch'],['golden-trophy','tempered'],
+  ...[121,125,127,135,137,141,181,191,197,203].map(id=>['ib-'+id+'-0','arch'])
+]);
 function series(q){
-  if(q.id==='winter'||q.label.includes('历战王'))return 'at';
+  const rank=q.targets[0].temper??worldRanks.get(q.id);
+  if(rank==='arch')return 'at';
+  if(rank==='tempered')return 'tempered';
   if(q.id.startsWith('special-'))return 'special';
   if(q.id.startsWith('ar300'))return 'ar';
   if(q.id.startsWith('master-'))return 'mr';
@@ -93,15 +100,35 @@ function start(db){
   const filter=document.createElement('select');
   filter.id='series';
   filter.setAttribute('aria-label','任务系列');
-  for(const [id,title] of Object.entries({'':'全部系列',story:'开荒',at:'世界 · 历战王',ib:'冰原 · 其他终盘',mr:'曙光 · 大师任务',hazard:'曙光 · 烈祸袭来',ar:'曙光 · 调查 Lv.300',special:'曙光 · 特别探究'}))filter.add(new Option(title,id));
+  for(const [id,title] of Object.entries({'':'全部系列',story:'开荒',at:'世界 · 历战王',tempered:'冰原 · 历战（不含王）',ib:'冰原 · 其他终盘',mr:'曙光 · 大师任务',hazard:'曙光 · 烈祸袭来',ar:'曙光 · 调查 Lv.300',special:'曙光 · 特别探究'}))filter.add(new Option(title,id));
   el('game').after(filter);
   const info=document.createElement('details');
   info.style.cssText='margin:12px auto;padding:12px 16px;line-height:1.8;max-width:1200px;cursor:pointer';
   info.innerHTML='<summary>V1.2　如何看秒杀判定？　历战王 11 种 · 调查主目标 57 种</summary>单次判定达到 150 即列为秒杀候选。只收录代表招式，未列出不代表安全。怒前后为同一判定的倍率对照，部分招式仅在特定阶段出现。持续伤害、多段全中、场地和团灭机制不按单击相加。<br>世界上位历战王也按大师雪崩 γ 满客制回测。调查与特别探究按普通地图，原初爵银龙仅作为调查副目标或独立大师任务。特别探究计入怪物单独的攻击修正。最大活性不同的四种怪物另列情景，计数包含情景。<br>新增曙光数据侧重直伤，异常状态非完整清单。可按系列、任务或招式筛选后导出。</details>';
   document.querySelector('nav').after(info);
   catalog=validate(db);
+  const questNames={'ib-127-0':'在暴风雨中','ib-135-0':'青出于爱而更胜其爱','ib-137-0':'溟呼远响','ib-141-0':'毁灭来临，喇叭作响','ib-181-0':'太阳熊熊燃烧之时','ib-197-0':'此乃古龙之王','ib-203-0':'不灭之黎明破晓'};
+  for(const {q,t} of catalog){
+    if(questNames[q.id])q.title=questNames[q.id]+' / '+q.title;
+    if(q.id==='winter')q.title='雪花沉睡';
+    if(worldRanks.has(q.id))t.temper=worldRanks.get(q.id);
+  }
+  const guide=document.createElement('p');
+  guide.style.cssText='margin:12px auto;max-width:1200px;line-height:1.7;padding:0 16px';
+  guide.innerHTML='世界 / 冰原按任务主目标区分普通、历战和历战王。兵器置放处三古龙均为历战，历战王对应上位活动。大师位历战王为溟波龙和冰呪龙。<br><a href="https://game.capcom.com/world/cn/schedule.html">官方上位任务表</a>　<a href="https://game.capcom.com/world/cn/schedule-master.html">官方大师任务表</a>';
+  info.append(guide);
   for(const entry of catalog){
     const {q,m}=entry;
+    if(m.game==='world'&&q.phase==='end'){
+      const rank=entry.t.temper;
+      const state=rank==='arch'?'历战王':rank==='tempered'?'历战':'非历战';
+      const note=['ib-127-1','ib-135-1','ib-181-1','ib-125-1'].includes(q.id)
+        ?'按大师位任务倍率计算，部分基础招式与上位共用。'
+        :q.id==='ib-109-2'?'两头均为非历战激昂金狮子。仅列单头单次伤害。'
+        :q.id==='ib-109-0'?'非历战激昂金狮子，怒态与斗气硬化不重复乘算。':m.note;
+      entry.m={...m,name:m.name.replace(/^历战王?/,''),
+        note:(q.rank===2?'上位':'大师位')+' · '+state+'目标。'+note.replace('普通与历战王共用基础判定，任务倍率独立。','使用上位活动任务倍率。')};
+    }
     if(/^(ib-|special-|master-|hazard-|ar300sb-)/.test(q.id)){
       q.label+=' · '+q.title;
       if(q.id==='master-73'||q.id==='hazard-73')entry.m={...m,note:'独立大师任务。强化判定仅供对应阶段参考。'};
