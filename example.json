@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "quests": [
+    {
+      "id": "nocturnal-tracker",
+      "label": "崛起 村下位",
+      "title": "村★5 夜晚沙漠的追踪者",
+      "rank": 1,
+      "phase": "story",
+      "armor": "r-lr",
+      "targets": [
+        {
+          "monster": "r-anja",
+          "attack": 1.8,
+          "source": "https://mhrise.mhrice.info/monster/100_00.html"
+        }
+      ]
+    }
+  ]
+}
