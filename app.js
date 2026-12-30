@@ -141,7 +141,7 @@ function start(db){
     const panel=document.createElement('section');
     panel.id='survival';
     info.before(panel);
-    import('./survival.js?baseline=180').then(mod=>mod.mount(panel)).catch(error=>{
+ import('./survival.js?baseline=180&growth=1').then(mod=>mod.mount(panel)).catch(error=>{
       panel.textContent='生存曲线加载失败，请刷新后重试。';
       console.error(error);
     });

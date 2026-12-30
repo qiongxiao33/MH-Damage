@@ -147,6 +147,35 @@ function download(rows,name){
  a.download=name+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
 }
 const options=arr=>arr.map((v,i)=>'<option value="'+i+'">'+v+'</option>').join('');
+function mountGrowth(root){
+ const all=pairs.filter(q=>q.k===0).map(q=>[0,1,2].map(k=>pairs.find(v=>v.n===q.n&&v.k===k))).filter(g=>g.every(q=>q&&progressionArmor[q.n]?.[q.k]));
+ const panel=document.createElement('details');
+ panel.id='growth';
+ panel.innerHTML='<summary>下位 → 上位 → 大师位 · 怪物攻击与防具成长</summary><p>独立开荒对照 · 固定三个阶段共有的 '+all.length+' 种怪物，每种每档各取一组普通任务。近战、五耐归零、对应未强化五件套，不含怪异调查。下方选择仅影响本表。</p><nav><label>成长样本<select id="growWho">'+options(['全部 · 每种等权',...all.map(g=>g[0].n)])+'</select></label><label>怪物状态<select id="growRage"><option value="1">怒后</option><option value="0">未怒</option></select></label></nav><div id="growResult"></div><details><summary>计算方法、来源与限制</summary><p>普通单次攻击的防御系数为 80 ÷（80 + 防御）。防御等效血量 = 体力 ×（80 + 防御）÷ 80，表示能承受的防御减免前伤害。150 血时每加 80 防固定多承受 150 点，百分比收益随初防升高而降低。</p><p>固定同一威力，攻击取任务倍率 × 所选怒补。防御收益取（防御 + 80）的增长倍数。换装后承伤增长倍数 = 攻击增长倍数 ÷ 防御收益倍数。各怪物先分别计算，再对倍数取等权几何平均。各列独立计算，+100% 表示翻倍。忽略取整、新招、多段、出招频率与特殊机制。与配对招式中位数口径不同。</p><p>资料见 <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3110663576" target="_blank" rel="noopener">冰原受伤公式</a>、<a href="https://note.com/roomba_online/n/ndc8c46c8abc6" target="_blank" rel="noopener">曙光防御分析</a>。曙光是否另乘近战 0.8 存在资料分歧，主表按不另乘估算。同作各位阶若使用相同常数，计算增长时它会约掉。任务链接可在下方「任务来源与逐招配对」查看。</p></details>';
+ root.getElementById('list').closest('details').before(panel);
+ const who=panel.querySelector('#growWho'),rage=panel.querySelector('#growRage'),out=panel.querySelector('#growResult');
+ const pct=x=>(x>1?'+':'')+((x-1)*100).toFixed(1)+'%';
+ function draw(){
+  const rows=+who.value?[all[+who.value-1]]:all;
+  const avg=fn=>Math.exp(rows.reduce((sum,g)=>sum+Math.log(fn(g)),0)/rows.length);
+  let html='',notes=[];
+  for(const j of [0,1]){
+   const game=j?'崛起':'世界';
+   const atk=q=>(j?q.r:q.w)*(+rage.value?(j?q.rr:q.wr):1);
+   const def=q=>progressionArmor[q.n][q.k][j];
+   const values=[atk,q=>def(q)+80,q=>atk(q)/(def(q)+80)].map((fn,i)=>{
+    const list=[[0,1],[1,2],[0,2]].map(([a,b])=>avg(g=>fn(g[b])/fn(g[a])));
+    html+='<tr><td>'+game+' · '+['怪物攻击','防御等效血量','换装后同招承伤'][i]+'</td>'+list.map(v=>'<td>'+(i===2?'<b>'+pct(v)+'</b>':pct(v))+'</td>').join('')+'</tr>';
+    return list[1];
+   });
+   notes.push(game+' '+pct(values[2]));
+   if(rows.length===1)html+='<tr><td>'+game+' · 攻击倍率 / 初防</td><td colspan="3">'+rows[0].map(q=>stages[q.k]+' ×'+Number(atk(q).toFixed(4))+' / '+def(q)).join(' → ')+'</td></tr>';
+  }
+  out.innerHTML='<p><b>上位升大师位，换装后同招承伤变化　'+notes.join('　')+'</b></p><div style="overflow:auto"><table><thead><tr><th>指标</th><th>下位 → 上位</th><th>上位 → 大师</th><th>下位 → 大师</th></tr></thead><tbody>'+html+'</tbody></table></div><p>正值表示增长。攻击和承伤越高越危险，防御等效血量越高越耐打。按同一威力、取整前计算。</p>';
+ }
+ who.onchange=rage.onchange=draw;
+ draw();
+}
 export function mount(host){
  const root=host.attachShadow({mode:'open'});
  root.innerHTML=`<style>
@@ -180,6 +209,13 @@ export function mount(host){
  <nav><button id="raw">下载配对数据 CSV</button><button id="curve">下载曲线 CSV</button></nav></details>`;
  const el=id=>root.getElementById(id),num=id=>+el(id).value;
  el('s').value=5;el('m').value=1;
+ mountGrowth(root);
+ if(location.hash==='#growth'){
+  const growth=root.getElementById('growth');
+  growth.closest('details').open=true;
+  growth.parentElement.closest('details').open=true;
+  requestAnimationFrame(()=>growth.scrollIntoView({block:'center'}));
+ }
  function render(reset){
   const s=num('s'),rage=num('r'),aug=num('a'),ice=num('i'),end=[3,5,6,7].includes(s),anomaly=s===5||s===6;
   if(reset){
