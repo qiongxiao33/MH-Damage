@@ -33,6 +33,7 @@ function draw(){
   for(const entry of catalog){
     const {key,m,t,q,armor,moves}=entry;
     if(game&&game!==m.game)continue;
+    if(el('series').value && series(q)!==el('series').value)continue;
     if(sel==='-2'?q.phase!=='story':sel==='-3'?q.phase!=='end':sel!=='-1'&&sel!==q.id)continue;
     const opts=options(entry),hp=opts.hp,offset=armor.variants?+el('gear').value:0;
     const prefix=[label(entry),q.title,armor.name,...m.aliases].join(' ').toLowerCase();
@@ -80,8 +81,38 @@ function draw(){
       '</tr></thead><tbody>'+body+'</tbody></table></div></section>';
   }).join('')||'没有匹配的招式';
 }
+function series(q){
+  if(q.id==='winter'||q.label.includes('历战王'))return 'at';
+  if(q.id.startsWith('special-'))return 'special';
+  if(q.id.startsWith('ar300'))return 'ar';
+  if(q.id.startsWith('master-'))return 'mr';
+  if(q.id.startsWith('hazard-'))return 'hazard';
+  return q.phase==='end'?'ib':'story';
+}
 function start(db){
+  const filter=document.createElement('select');
+  filter.id='series';
+  filter.setAttribute('aria-label','任务系列');
+  for(const [id,title] of Object.entries({'':'全部系列',story:'开荒',at:'世界 · 历战王',ib:'冰原 · 其他终盘',mr:'曙光 · 大师任务',hazard:'曙光 · 烈祸袭来',ar:'曙光 · 调查 Lv.300',special:'曙光 · 特别探究'}))filter.add(new Option(title,id));
+  el('game').after(filter);
+  const info=document.createElement('details');
+  info.style.cssText='margin:12px auto;padding:12px 16px;line-height:1.8;max-width:1200px;cursor:pointer';
+  info.innerHTML='<summary>V1.2　如何看秒杀判定？　历战王 11 种 · 调查主目标 57 种</summary>单次判定达到 150 即列为秒杀候选。只收录代表招式，未列出不代表安全。怒前后为同一判定的倍率对照，部分招式仅在特定阶段出现。持续伤害、多段全中、场地和团灭机制不按单击相加。<br>世界上位历战王也按大师雪崩 γ 满客制回测。调查与特别探究按普通地图，原初爵银龙仅作为调查副目标或独立大师任务。特别探究计入怪物单独的攻击修正。最大活性不同的四种怪物另列情景，计数包含情景。<br>新增曙光数据侧重直伤，异常状态非完整清单。可按系列、任务或招式筛选后导出。</details>';
+  document.querySelector('nav').after(info);
   catalog=validate(db);
+  for(const entry of catalog){
+    const {q,m}=entry;
+    if(/^(ib-|special-|master-|hazard-|ar300sb-)/.test(q.id)){
+      q.label+=' · '+q.title;
+      if(q.id==='master-73'||q.id==='hazard-73')entry.m={...m,note:'独立大师任务。强化判定仅供对应阶段参考。'};
+    }
+  }
+  el('reset').addEventListener('click',()=>{filter.value='';el('game').value='';list();},true);
+  el('sel').style.maxWidth='min(360px,90vw)';
+  const adjust=()=>{for(const node of document.querySelectorAll('main span,main small,main p,main div')){
+    if(!node.children.length&&node.textContent.includes('多目标 ×'))node.textContent=node.textContent.replace('多目标 ×','附加修正 ×');
+  }};
+  new MutationObserver(adjust).observe(document.body,{childList:true,subtree:true});
   el('stats').textContent=db.quests.length+' 组任务 · '+catalog.reduce((n,e)=>n+e.moves.length,0)+' 条判定';
   const refs=new Map();
   for(const {m,t,q,armor} of catalog){
@@ -94,15 +125,17 @@ function start(db){
     const sel=el('sel');
     sel.options.length=3;
     for(const q of db.quests){
+      if(filter.value && series(q)!==filter.value)continue;
       const first=q.targets[0];
       if(!el('game').value||db.monsters.find(m=>m.id===first.monster).game===el('game').value)
-        sel.add(new Option(q.label+' · '+q.title,q.id));
+        sel.add(new Option(q.label.endsWith(q.title)?q.label:q.label+' · '+q.title,q.id));
     }
     sel.value='-1';
   }
   list();
   document.querySelector('nav').oninput=el('gear').onchange=el('ice').onchange=e=>{
-    if(e.target===el('game'))list();
+    if(e.target===el('game')){filter.value='';list();}
+    if(e.target===filter){el('game').value='';list();}
     page=0;draw();
   };
   el('out').onchange=e=>{
