@@ -22,7 +22,7 @@ function compare(){
   const caption=el('bars').previousElementSibling?.querySelector('small');
   if(caption)caption.textContent='普通地图 Lv.'+(is180?180:300)+' / 不触发天衣无缝';
   const move=entry?.moves.find(a=>a.id==='r-valstrax-003');
-  if(!move){el('bars').parentElement.hidden=true;return}
+  el('example').hidden=!!el('game').value&&el('game').value==='world';if(!move){el('bars').parentElement.hidden=true;return}
   const opts=options(entry),{hits,augmented}=calculate(entry,move,opts);
   el('bars').innerHTML=[opts.defense,augmented].map((def,j)=>{
     const val=hits[1+j*4],dead=val>=opts.hp;
@@ -35,7 +35,7 @@ function draw(){
   const sum=totalAugment();
   el('augSum').textContent='五件合计 '+(sum>0?'+':'')+sum+' 防';
   compare();
-  rows=[columns.map(c=>c==='多目标倍率'?'附加修正（多目标、特别探究或最大活性）':c)];
+  rows=[columns.map(c=>c==='多目标倍率'?'附加修正（多目标、特别探究或最大活性）':c).concat(['任务或倍率表来源','套装来源'])];
   const groups=[],sel=el('sel').value,game=el('game').value;
   const term=el('query').value.trim().toLowerCase();
   let total=0;
@@ -54,7 +54,7 @@ function draw(){
       const pair=result.hits.slice(offset,offset+2);
       if(pair.some(x=>x>=hp))danger.push({name,pair});
       else if(el('kill').checked)continue;
-      rows.push(line);
+      rows.push([...line,t.source,armor.source]);
       matched.push({move,name,result});
     }
     if(matched.length){groups.push({entry,opts,matched,danger});total+=danger.length}
@@ -62,7 +62,7 @@ function draw(){
   el('count').textContent=(rows.length-1)+' 条判定 · '+total+' 条可致命';
   const max=Math.max(1,Math.ceil(groups.length/limit));
   page=Math.min(page,max-1);
-  el('pager').innerHTML=max<2?'':'<button id="prev">上一页</button>第 '+(page+1)+' / '+max+' 页<button id="next">下一页</button>';
+  el('pager').innerHTML=max<2?'逐招明细 · '+groups.length+' 组':'<button id="prev">上一页</button>第 '+(page+1)+' / '+max+' 页<button id="next">下一页</button>';
   if(max>1)for(const [key,step] of [['prev',-1],['next',1]]){
     el(key).disabled=page+step<0||page+step>=max;
     el(key).onclick=()=>{page+=step;draw();el('overview').scrollIntoView()};
@@ -70,23 +70,24 @@ function draw(){
   const shown=groups.slice(page*limit,(page+1)*limit);
   el('risks').innerHTML=[...shown].sort((a,b)=>Number(!a.danger.length)-Number(!b.danger.length)).map(({entry,opts,danger})=>{
     const count=danger.filter(a=>a.pair[0]>=opts.hp).length;
-    return '<details '+(danger.length&&danger.length<=12?'open':'')+'><summary>'+escapeHTML(label(entry))+' · '+
-      (danger.length?danger.length+' 条可致命，其中 '+count+' 条未怒已达线':'所选判定均未达线')+'</summary>'+
+    return '<details><summary>'+escapeHTML(label(entry))+' · '+
+      (danger.length?danger.length+' 条可致命，其中 '+count+' 条未怒已达线':'所选判定均未达线')+'</summary><a href="#entry-'+entry.key+'">逐招及来源 ↘</a>'+
       danger.map(({name,pair})=>'<div class="hit"><span>'+name+'</span><span>'+
         pair.map(v=>v>=opts.hp?'<strong class="bad">'+v+'</strong>':v).join(' / ')+'</span></div>').join('')+'</details>';
   }).join('')||'没有匹配的判定';
   el('out').innerHTML=shown.map(({entry,opts,matched})=>{
     const {key,q,t,m,armor}=entry;
+    const selected=armor.variants?+el('gear').value:0;
     const body=matched.map(({name,move:a,result})=>'<tr><td>'+name+' <small>'+escapeHTML(a.status||'')+'</small></td><td>'+
       a.raw+'</td><td>'+(a.value?escapeHTML(a.element)+a.value:'—')+'</td>'+
       result.hits.map(v=>'<td class="'+(v>=opts.hp?'bad':v>=opts.hp/2?'mid':'')+'">'+v+'</td>').join('')+'</tr>').join('');
-    return '<section><h2>'+escapeHTML(label(entry))+' · '+(m.game==='rise'?'崛起 / 曙光':'世界 / 冰原')+'</h2>'+
-      anchor(t.source,q.title)+'　'+anchor(m.source,'招式')+'　'+anchor(armor.source,armor.name)+
+    return '<section id="entry-'+key+'"><h2>'+escapeHTML(label(entry))+' · '+(m.game==='rise'?'崛起 / 曙光':'世界 / 冰原')+'</h2>'+
+      '<div class="source"><b>来源</b>'+anchor(t.source,'任务倍率 ↗')+anchor(m.source,'招式与怒倍率 ↗')+anchor(armor.source,'防具 ↗')+'</div><small>'+escapeHTML(q.title)+' · '+escapeHTML(armor.name)+'</small><br>'+
       '　防御 <input type="number" min="0" max="99999" data-key="'+key+'" value="'+opts.defense+'">'+
       '　任务 ×'+t.attack+'　怒 ×'+m.rage+(q.id.includes('-max-')?'　含最大活性修正 ×':q.id.startsWith('special-')?'　特别探究修正 ×':'　多目标 ×')+(t.multi??1)+
       (armor.variants?'　<b>炼化后 '+matched[0].result.augmented+' 防</b>':'')+
       '<p>'+escapeHTML(m.note)+'</p><div class="wrap"><table><thead><tr>'+
-      ['招式 / 判定','物理','属性',...titles.slice(0,armor.variants?8:2)].map(x=>'<th>'+x+'</th>').join('')+
+      ['招式 / 判定','物理','属性',...titles.slice(0,armor.variants?8:2)].map((x,i)=>'<th class="'+(i===selected+3||i===selected+4?'picked':'')+'">'+x+'</th>').join('')+
       '</tr></thead><tbody>'+body+'</tbody></table></div></section>';
   }).join('')||'没有匹配的招式';
 }
@@ -112,12 +113,24 @@ function start(db){
   filter.setAttribute('aria-label','任务系列');
   for(const [id,title] of Object.entries({'':'全部系列',story:'开荒',at:'世界 · 历战王',tempered:'冰原 · 历战（不含王）',ib:'冰原 · 其他终盘',mr:'曙光 · 大师任务',hazard:'曙光 · 烈祸袭来',ar:'曙光 · 调查 Lv.300',special:'曙光 · 特别探究'}))filter.add(new Option(title,id));
   filter.add(new Option('曙光 · 调查 Lv.180（终盘基准）','ar180'),filter.querySelector('option[value="ar"]'));
-  filter.value='ar180';
-  el('game').after(filter);
+  filter.value='';
+  const seriesLabel=document.createElement('label');seriesLabel.textContent='任务系列';seriesLabel.append(filter);el('game').parentElement.after(seriesLabel);
+  el('sourceSearch').oninput=e=>{for(const item of el('refs').children)item.style.display=item.textContent.toLowerCase().includes(e.target.value.trim().toLowerCase())?'inline-block':'none'};
+  function route(){
+   if(location.hash==='#reading')el('reading').open=true;
+   if(location.hash==='#survival'||location.hash==='#growth'){
+    const panel=el('survival'),box=panel.shadowRoot?.querySelector('.box');
+    if(box)box.open=true;
+    if(location.hash==='#survival')panel.scrollIntoView();
+   }
+  }
+  window.addEventListener('hashchange',route);
+  document.querySelectorAll('.jump a[href^="#"]').forEach(a=>a.addEventListener('click',()=>{if(location.hash===a.hash)route()}));
+  route();
   const info=document.createElement('details');
   info.style.cssText='margin:12px auto;padding:12px 16px;line-height:1.8;max-width:1200px;cursor:pointer';
-  info.innerHTML='<summary>V1.2　如何看秒杀判定？　历战王 11 种 · 调查主目标 57 种</summary>单次判定达到 150 即列为秒杀候选。只收录代表招式，未列出不代表安全。怒前后为同一判定的倍率对照，部分招式仅在特定阶段出现。持续伤害、多段全中、场地和团灭机制不按单击相加。<br>世界上位历战王也按大师雪崩 γ 满客制回测。调查与特别探究按普通地图，原初爵银龙仅作为调查副目标或独立大师任务。特别探究计入怪物单独的攻击修正。最大活性不同的四种怪物另列情景，计数包含情景。<br>新增曙光数据侧重直伤，异常状态非完整清单。可按系列、任务或招式筛选后导出。</details>';
-  document.querySelector('nav').after(info);
+  info.innerHTML='<summary>收录范围 · 任务等级与特殊状态</summary>单次判定达到所设体力 即列为秒杀候选。只收录代表招式，未列出不代表安全。怒前后为同一判定的倍率对照，部分招式仅在特定阶段出现。持续伤害、多段全中、场地和团灭机制不按单击相加。<br>世界上位历战王也按大师雪崩 γ 满客制回测。调查与特别探究按普通地图，原初爵银龙仅作为调查副目标或独立大师任务。特别探究计入怪物单独的攻击修正。最大活性不同的四种怪物另列情景，计数包含情景。<br>新增曙光数据侧重直伤，异常状态非完整清单。可按系列、任务或招式筛选后导出。</details>';
+  el('reading').after(info);
   // Ordinary map, main targets only. Keep the original target's state modifiers.
   const attacks180=[15.7,15.7,15.7,15.6,15.55,15.7,16.2,15.55,15.55];
   const level180=db.quests.filter(q=>q.id.startsWith('ar300')&&q.targets.every(t=>t.role!=='secondary'&&/difficulty_0_[0-8]\.html$/.test(t.source))).map(q=>({
@@ -137,11 +150,11 @@ function start(db){
   guide.style.cssText='margin:12px auto;max-width:1200px;line-height:1.7;padding:0 16px';
   guide.innerHTML='世界 / 冰原按任务主目标区分普通、历战和历战王。兵器置放处三古龙均为历战，历战王对应上位活动。大师位历战王为溟波龙和冰呪龙。<br><a href="https://game.capcom.com/world/cn/schedule.html">官方上位任务表</a>　<a href="https://game.capcom.com/world/cn/schedule-master.html">官方大师任务表</a>';
   info.append(guide);
-  if (!document.getElementById('survival')) {
-    const panel=document.createElement('section');
+  {
+    const panel=el('survival');
     panel.id='survival';
-    info.before(panel);
- import('./survival.js?baseline=180&growth=1').then(mod=>mod.mount(panel)).catch(error=>{
+    panel.textContent='';
+ import('./survival.js?baseline=180&growth=1').then(mod=>{mod.mount(panel);const box=panel.shadowRoot.querySelector('.box');if(!['#growth','#survival'].includes(location.hash))box.open=false;route()}).catch(error=>{
       panel.textContent='生存曲线加载失败，请刷新后重试。';
       console.error(error);
     });
@@ -188,7 +201,7 @@ function start(db){
   el('aug').onchange=()=>{el('aug').value=Math.trunc(el('aug').valueAsNumber||0);draw()};
   document.querySelector('nav').oninput=el('gear').onchange=el('ice').onchange=e=>{
     if(e.target===el('game')){filter.value='';list();}
-    if(e.target===filter){el('game').value='';list();}
+    if(e.target===filter){el('game').value=['ar180','ar','hazard','special','mr'].includes(filter.value)?'rise':['at','ib','tempered'].includes(filter.value)?'world':'';list();}
     page=0;draw();
   };
   el('out').onchange=e=>{
