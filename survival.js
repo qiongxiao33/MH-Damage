@@ -57,9 +57,34 @@ function group(rows,fn,stat){
  const ids=[...new Set(rows.map(q=>q.n))];
  return stat(ids.map(n=>stat(rows.filter(q=>q.n===n).map(fn))));
 }
+// LR, HR, MR. Each row holds World/Rise base defense, World rarity and MHRice armor ID.
+const progressionArmor={
+ "蛮颚龙":[[100,130,3,"128"],[220,300,5,"129"],[660,490,9,"372"]],
+ "冰牙龙":[null,null,[690,540,10,"359"]],
+ "土砂龙":[[70,90,2,"099"],[210,250,5,"100"],[590,470,9,"356"]],
+ "爆鳞龙":[null,[290,360,7,"130"],null],
+ "角龙":[[160,150,4,"113"],[270,320,6,"114"],[700,590,10,"363"]],
+ "泥鱼龙":[null,[220,240,5,"125"],[590,480,9,"370"]],
+ "搔鸟":[[50,80,1,"121"],[200,190,5,"122"],[580,430,9,"368"]],
+ "钢龙":[null,[320,370,8,"068"],[780,600,12,"339"]],
+ "迅龙":[null,null,[700,540,10,"358"]],
+ "毒妖鸟":[[60,100,2,"123"],[210,250,5,"124"],[590,480,9,"369"]],
+ "火龙":[[150,140,4,"109"],[270,310,6,"110"],[700,570,10,"361"]],
+ "雌火龙":[[110,110,3,"107"],[230,260,5,"108"],[650,480,9,"360"]],
+ "炎王龙":[null,[320,370,8,"070"],[780,600,12,"341"]],
+ "轰龙":[null,null,[710,590,10,"362"]],
+ "飞雷龙":[[80,100,2,"126"],[220,290,5,"127"],[600,480,9,"371"]],
+};
+function armorInfo(q){
+ if(q.k===3)return '';
+ const [wd,rd,rarity,id]=progressionArmor[q.n][q.k];
+ const world=q.n+'套'+['',' α',' α+'][q.k];
+ const rise=q.n+'套'+(q.k===2?' X':q.k===1&&!['爆鳞龙','钢龙','炎王龙','泥鱼龙'].includes(q.n)?' S':'');
+ return '<p>未强化五件套 · <a target="_blank" rel="noopener" href="https://mhworld.kiranico.com/en/armorseries?rarity='+rarity+'">世界 '+world+' '+wd+' 防</a> / <a target="_blank" rel="noopener" href="https://mhrise.mhrice.info/armor/'+id+'.html">崛起 '+rise+' '+rd+' 防</a></p>';
+}
 function model(stage,rage,aug,ice,monster=''){
  const rows=pairs.filter(q=>(!monster||q.n===monster)&&(stage===4?q.k<3:stage===5?q.k===3&&q.kind!=='普通':stage===6?q.k===3&&q.tb!=='8':q.k===stage)).map(q=>{
-  const wd=[100,220,660,1090][q.k],rd=[130,300,490,905+aug][q.k];
+  const [wd,rd]=q.k===3?[1090,905+aug]:progressionArmor[q.n][q.k];
   const w=q.w*80/(80+wd)*(rage?q.wr:1),r=q.r*80/(80+rd)*(rage?q.rr:1);
   const hit=x=>Math.max(1,Math.floor(x+1e-8));
   const hits=q.moves.map(([name,a,b,wn,rn])=>{
@@ -102,6 +127,7 @@ function table(head,body){
 function details(q){
  const link=(a,b)=>'<a target="_blank" rel="noopener" href="'+a+'">'+b+'</a>';
  return '<details><summary>'+q.n+' · '+stages[q.k]+'　'+q.kind+' / '+q.rq+'　｜　'+q.hits.length+' 对</summary><p>世界 '+link(q.qs,q.wq)+' ×'+q.w+' · '+link(q.ws,'怒 ×'+q.wr)+' · 防 '+q.wd+'<br>崛起 '+link(q.rs,q.rq)+' ×'+q.r+' · 怒 ×'+q.rr+' · 防 '+q.rd+(q.tb?' · '+link('https://mhrise.mhrice.info/quest/anomaly_difficulty_0_'+q.tb+'.html','调查倍率表'):'')+'</p>'+
+ armorInfo(q)+
  table(['配对动作','世界掉血','崛起掉血','世界判定 / 威力','崛起判定 / 威力'],q.hits.map(h=>[h.name,h.W,h.R,h.wn+' / '+h.a+(h.f!==1?' ×'+h.f:''),h.rn+' / '+h.b]))+'</details>';
 }
 function download(rows,name){
@@ -138,7 +164,7 @@ export function mount(host){
  <details><summary>读图、装备与样本限制</summary>
  <p>横轴是崛起总血量，基准 150，每档 +10，假设花链可加 100。纵轴是达到阈值的配对招式占比。虚线为世界参照，重合时只看得到一条。连线只帮助读图。两击指连续承受两次同一判定且中间不回血，包括一击力尽。</p>
  <p>近战、五耐归零。伤害取整前为威力 × 80 ÷（防御 + 80）× 任务倍率 × 怒态倍率 × 特定招式修正，最后向下取整。无额外 0.8、技能减伤、防御鸟、劫血及持续伤害。只对雪花沉睡的直线和横扫冰束按冰缠乘 1.10 / 1.40 / 1.70。怒态是倍率情景，不保证所有判定均能在所选状态和位阶出现。</p>
- <p>开荒采用同位阶未强化蛮颚龙套，世界 / 崛起下位 100 / 130、上位 220 / 300、大师位 660 / 490 防。统一装备供横向比较，未必初见就能做。上位含更新古龙等任务。终盘采用客制满强化雪崩 γ 与满强化岚龙套。世界选固定任务，迅龙含历史活动，普通个体也有单独标注。崛起用普通地图怪异调查 300 级，钢龙和炎王龙取怪异克服，冰呪龙取烈祸活动。“双方强化”排除世界普通个体，仍含克服。两作任务难度不保证对等。</p>
+ <p>开荒按目标怪物和位阶匹配本作未强化五件套。世界上位用 α，大师位用 α+。只取初始防御，不计套装技能和耐性。这是做齐同怪防具后的对照，初见时未必能凑齐。上位含更新古龙等任务。终盘采用客制满强化雪崩 γ 与满强化岚龙套。世界选固定任务，迅龙含历史活动，普通个体也有单独标注。崛起用普通地图怪异调查 300 级，钢龙和炎王龙取怪异克服，冰呪龙取烈祸活动。“双方强化”排除世界普通个体，仍含克服。两作任务难度不保证对等。</p>
  <p>每种怪物每阶段取一组代表任务。理论等效用相同威力下两作伤害系数比，不含单招修正。配对等效用相近动作单段掉血之比（崛起 ÷ 世界）乘基准血量。两项依次对招式、同怪各位阶、怪物取中位数。绿鸟需求向上取到十血档。风险占比依相同层次取平均，各怪等权。秒杀率按与基准差值最小的全部档位展示，零风险平台不能推导唯一等效血量。抽样不按出招频率加权，不代表实战猫车概率。</p></details>
  <details><summary>任务来源与逐招配对</summary><div id="list"></div></details>
  <nav><button id="raw">下载配对数据 CSV</button><button id="curve">下载曲线 CSV</button></nav></details>`;
@@ -152,7 +178,8 @@ export function mount(host){
   const c=o.curves[0];
   el('result').innerHTML='<small>'+o.n+' 种怪物 · '+o.rows.length+' 组任务 · '+o.count+' 组配对判定</small>'+
    table(['等效指标','世界 150 → 崛起','世界 200 → 崛起'],[['同威力理论值',target(o.theory*150),target(o.theory*200)],['配对招式中位数',target(o.actual*150),target(o.actual*200)],['一击力尽占比',nearest(c,0),nearest(c,1)]])+
-   '<div class="hint">按配对招式，崛起 250 血约等于世界 <b>'+ (250/o.actual).toFixed(1)+'</b> 血。'+(c.world[0]===c.world[1]?'两条世界秒杀率基准重合，建议查看两击曲线。':'')+'</div>';
+   '<div class="hint">按配对招式的单次承伤比例折算，崛起 250 血约等于世界 <b>'+ (250/o.actual).toFixed(1)+'</b> 血。'+(c.world[0]===c.world[1]?'两条世界秒杀率基准重合，建议查看两击曲线。':'')+'</div>'+
+   (end?'':'<details><summary>开荒装备 · 同怪同位阶未强化五件套（查看各套防御）</summary>'+table(['位阶','对应防具','世界初防','崛起初防'],o.rows.map(q=>[stages[q.k],q.n+'套',q.wd,q.rd]))+'</details>');
   el('list').innerHTML=o.rows.map(details).join('');
   const rows=[['血量',...labels],...[150,200].map((h,i)=>['世界 '+h,...o.curves.map(t=>pct(t.world[i]))]),...hp.map((h,i)=>['崛起 '+h,...o.curves.map(t=>pct(t.rise[i]))])];
   function plot(){

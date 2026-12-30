@@ -127,7 +127,7 @@ function start(db){
     const panel=document.createElement('section');
     panel.id='survival';
     info.before(panel);
-    import('./survival.js').then(mod=>mod.mount(panel)).catch(error=>{
+    import('./survival.js?armor=matched').then(mod=>mod.mount(panel)).catch(error=>{
       panel.textContent='生存曲线加载失败，请刷新后重试。';
       console.error(error);
     });
