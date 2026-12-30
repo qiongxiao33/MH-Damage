@@ -117,6 +117,15 @@ function start(db){
   guide.style.cssText='margin:12px auto;max-width:1200px;line-height:1.7;padding:0 16px';
   guide.innerHTML='世界 / 冰原按任务主目标区分普通、历战和历战王。兵器置放处三古龙均为历战，历战王对应上位活动。大师位历战王为溟波龙和冰呪龙。<br><a href="https://game.capcom.com/world/cn/schedule.html">官方上位任务表</a>　<a href="https://game.capcom.com/world/cn/schedule-master.html">官方大师任务表</a>';
   info.append(guide);
+  if (!document.getElementById('survival')) {
+    const panel=document.createElement('section');
+    panel.id='survival';
+    info.before(panel);
+    import('./survival.js').then(mod=>mod.mount(panel)).catch(error=>{
+      panel.textContent='生存曲线加载失败，请刷新后重试。';
+      console.error(error);
+    });
+  }
   for(const entry of catalog){
     const {q,m}=entry;
     if(m.game==='world'&&q.phase==='end'){
