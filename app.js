@@ -26,7 +26,7 @@ function compare(){
 }
 function draw(){
   compare();
-  rows=[columns];
+  rows=[columns.map(c=>c==='多目标倍率'?'附加修正（多目标、特别探究或最大活性）':c)];
   const groups=[],sel=el('sel').value,game=el('game').value;
   const term=el('query').value.trim().toLowerCase();
   let total=0;
@@ -74,7 +74,7 @@ function draw(){
     return '<section><h2>'+escapeHTML(label(entry))+' · '+(m.game==='rise'?'崛起 / 曙光':'世界 / 冰原')+'</h2>'+
       anchor(t.source,q.title)+'　'+anchor(m.source,'招式')+'　'+anchor(armor.source,armor.name)+
       '　防御 <input type="number" min="0" max="99999" data-key="'+key+'" value="'+opts.defense+'">'+
-      '　任务 ×'+t.attack+'　怒 ×'+m.rage+'　多目标 ×'+(t.multi??1)+
+      '　任务 ×'+t.attack+'　怒 ×'+m.rage+(q.id.includes('-max-')?'　含最大活性修正 ×':q.id.startsWith('special-')?'　特别探究修正 ×':'　多目标 ×')+(t.multi??1)+
       (armor.variants?'　<b>炼化后 '+matched[0].result.augmented+' 防</b>':'')+
       '<p>'+escapeHTML(m.note)+'</p><div class="wrap"><table><thead><tr>'+
       ['招式 / 判定','物理','属性',...titles.slice(0,armor.variants?8:2)].map(x=>'<th>'+x+'</th>').join('')+
@@ -109,10 +109,6 @@ function start(db){
   }
   el('reset').addEventListener('click',()=>{filter.value='';el('game').value='';list();},true);
   el('sel').style.maxWidth='min(360px,90vw)';
-  const adjust=()=>{for(const node of document.querySelectorAll('main span,main small,main p,main div')){
-    if(!node.children.length&&node.textContent.includes('多目标 ×'))node.textContent=node.textContent.replace('多目标 ×','附加修正 ×');
-  }};
-  new MutationObserver(adjust).observe(document.body,{childList:true,subtree:true});
   el('stats').textContent=db.quests.length+' 组任务 · '+catalog.reduce((n,e)=>n+e.moves.length,0)+' 条判定';
   const refs=new Map();
   for(const {m,t,q,armor} of catalog){
