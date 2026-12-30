@@ -46,7 +46,16 @@ const pairs=[
 {"n":"冰呪龙","k":3,"wq":"M★6 The Place Where Winter Sleeps","kind":"历战王","rq":"MR6 烈祸袭来：雪花纷飞","w":18.75,"r":21,"wr":1.15,"rr":1.1,"ws":"https://mhworld.kiranico.com/en/monsters/J1pFn/velkhana","qs":"https://mhworld.kiranico.com/en/quests/6P8Vw/the-place-where-winter-sleeps","rs":"https://mhrise.mhrice.info/monster/124_00.html","tb":null,"moves":[["绕咬",40,40,"回り込みかみつき","回り込みかみつき"],["尾刺",60,60,"王_尻尾突き刺し","尻尾突き刺し"],["滑翔",40,40,"空中突進(本体)","滑空攻撃"],["扫尾",60,60,"王_尻尾なぎ払い","尻尾なぎ払い"],["突进",40,40,"突進","突進"],["后退尾刺",60,60,"王_バクステ尻尾","尻尾突き刺し後退"],["冰浪",70,65,"氷ウェーブ1","氷ウェーブ"],["直线吐息",80,70,"直線レーザー","極低温ブレス"],["横扫吐息",100,60,"角度レーザー","横薙ぎブレス"],["终结吐息",90,100,"王_超必レーザー","アブソリュートゼロ"]]},
 {"n":"雷狼龙","k":3,"wq":"M★6 The Wrath of Thunder Descends","kind":"历战","rq":"调查 Lv300 · 怪异化雷狼龙","w":12.4,"r":17.9,"wr":1.1,"rr":1.2,"ws":"https://mhworld.kiranico.com/en/monsters/Ak8TZ/zinogre","qs":"https://mhworld.kiranico.com/en/quests/ALvgO/the-wrath-of-thunder-descends","rs":"https://mhrise.mhrice.info/monster/057_00.html","tb":"3","moves":[["前爪",30,55,"牽制パンチ_左","連続前脚攻撃（左）"],["重拳",70,80,"強パンチ_左","強パンチ（左）_連続前脚攻撃が変化"],["头槌",30,40,"牽制頭突き_左","頭突き（頭）"],["肩撞",50,55,"ショルダータックル_右","ショルダータックル"],["甩尾",30,65,"尻尾牽制","後方尻尾攻撃"],["范围甩尾",50,55,"尻尾範囲","後方尻尾範囲攻撃"],["砸尾",70,50,"尻尾叩きつけ","叩きつけ"],["后空翻",70,70,"サマーソルト","サマーソルト攻撃"],["飞扑",30,50,"飛びかかり","飛びかかり攻撃"],["冲锋",50,50,"突進","突進"],["雷光虫弹",40,40,"雷光虫弾_汎用","雷光虫弾シェル"]]}
 ];
-const stages=['下位','上位','大师位','终盘','开荒合计','终盘 · 双方强化','终盘 · 排除克服'];
+const stages=['下位','上位','大师位','毕业装 · 双方普通大师任务','开荒合计','怪异 Lv180 · 单怪参照','怪异 Lv300 · 单怪参照','特殊活动 · 冰呪龙'];
+const investigations=pairs.filter(q=>q.k===3&&q.tb);
+const at180={2:15.7,3:15.6,4:15.55,8:15.55};
+function cohort(stage){
+ if(stage===3)return pairs.filter(q=>q.k===2).map(q=>({...q,k:3}));
+ if(stage===4)return pairs.filter(q=>q.k<3);
+ if(stage===5||stage===6)return investigations.map(q=>stage===6?q:{...q,r:at180[q.tb],rq:q.rq.replace('300','180')});
+ if(stage===7)return pairs.filter(q=>q.k===3&&!q.tb);
+ return pairs.filter(q=>q.k===stage);
+}
 const hp=Array.from({length:11},(_,i)=>150+i*10);
 const avg=a=>a.reduce((v,w)=>v+w,0)/a.length;
 function median(a){
@@ -76,14 +85,14 @@ const progressionArmor={
  "飞雷龙":[[80,100,2,"126"],[220,290,5,"127"],[600,480,9,"371"]],
 };
 function armorInfo(q){
- if(q.k===3)return '';
+ if(q.k===3)return '<p>毕业装备 · 世界雪崩 γ '+q.wd+' 防 / 崛起岚龙套 '+q.rd+' 防</p>';
  const [wd,rd,rarity,id]=progressionArmor[q.n][q.k];
  const world=q.n+'套'+['',' α',' α+'][q.k];
  const rise=q.n+'套'+(q.k===2?' X':q.k===1&&!['爆鳞龙','钢龙','炎王龙','泥鱼龙'].includes(q.n)?' S':'');
  return '<p>未强化五件套 · <a target="_blank" rel="noopener" href="https://mhworld.kiranico.com/en/armorseries?rarity='+rarity+'">世界 '+world+' '+wd+' 防</a> / <a target="_blank" rel="noopener" href="https://mhrise.mhrice.info/armor/'+id+'.html">崛起 '+rise+' '+rd+' 防</a></p>';
 }
 function model(stage,rage,aug,ice,monster=''){
- const rows=pairs.filter(q=>(!monster||q.n===monster)&&(stage===4?q.k<3:stage===5?q.k===3&&q.kind!=='普通':stage===6?q.k===3&&q.tb!=='8':q.k===stage)).map(q=>{
+ const rows=cohort(stage).filter(q=>!monster||q.n===monster).map(q=>{
   const [wd,rd]=q.k===3?[1090,905+aug]:progressionArmor[q.n][q.k];
   const w=q.w*80/(80+wd)*(rage?q.wr:1),r=q.r*80/(80+rd)*(rage?q.rr:1);
   const hit=x=>Math.max(1,Math.floor(x+1e-8));
@@ -111,12 +120,13 @@ function target(v){
  const extra=Math.max(0,Math.ceil((v-150-1e-8)/10)*10);
  return '<b>'+v.toFixed(1)+'</b> 血<br><small>'+(extra>100?'超出 250 上限':extra?'绿鸟 +'+extra+' 血':'无需加血')+'</small>';
 }
-function chart(c){
- const top=Math.max(.02,Math.ceil(Math.max(...c.world,...c.rise)*20)/20);
+function chart(c,other){
+ const top=Math.max(.02,Math.ceil(Math.max(...c.world,...c.rise,...(other||[]))*20)/20);
  const x=i=>61+i*60,y=v=>192-166*v/top;
  const line=(points,i)=>'<polyline points="'+points+'" stroke="'+colors[i]+'" fill="none" stroke-width="3" '+(i?'stroke-dasharray="'+(i===1?'11 5':'3 5')+'"':'')+'/>';
  return '<svg viewBox="0 0 710 235" role="img" aria-label="各血量档的风险占比，精确值见下表">'+
  Array.from({length:5},(_,i)=>'<path stroke="#dbe4e5" d="M61 '+y(top*i/4)+'h600"/><text x="53" y="'+(5+y(top*i/4))+'" text-anchor="end">'+ +(top*i*25).toFixed(2)+'%</text>').join('')+
+ (other?'<polyline points="'+other.map((v,i)=>x(i)+','+y(v)).join(' ')+'" stroke="#8937ab" stroke-width="3" stroke-dasharray="7 4" fill="none"/>':'')+
  line(c.rise.map((v,i)=>x(i)+','+y(v)).join(' '),0)+
  c.world.map((v,i)=>line('61,'+y(v)+' 661,'+y(v),i+1)).join('')+
  hp.map((h,i)=>'<circle cx="'+x(i)+'" cy="'+y(c.rise[i])+'" r="5" fill="'+colors[0]+'"><title>'+h+' 血 · '+pct(c.rise[i])+'</title></circle><text x="'+x(i)+'" y="220" text-anchor="middle">'+h+'</text>').join('')+'</svg>';
@@ -153,7 +163,7 @@ export function mount(host){
  .hint{background:#e4f5ee;border-left:4px solid #17a48a;padding:10px 14px;margin:10px 0}strong{display:inline-block;margin-right:16px}
  @media(max-width:560px){.box>summary{font-size:17px}td,th{padding:7px;font-size:13px}nav{gap:6px}}
  </style><details class="box" open><summary>绿鸟要吃到多少血？两作共有怪物的生存曲线</summary>
- <p>22 种大型怪物 · 46 组任务 · 以《世界》体力增强 0 级和 3 级为基准。此处使用独立筛选，和原招式表互不影响。</p>
+ <p>22 种大型怪物 · 本区独立选择任务与怪物，不跟随上方招式表。毕业装用于普通大师任务回测。怪异调查只做单怪参照，可直接比较 Lv180 与 Lv300。</p>
  <nav><label>任务阶段<select id="s">${options(stages)}</select></label><label>怪物<select id="n"></select></label>
  <label>双方状态<select id="r"><option value="1">怒后</option><option value="0">未怒</option></select></label>
  <label>岚龙套<select id="a"><option value="0">905 防 · 无炼化</option><option value="25">930 防 · 每件 +5</option></select></label>
@@ -164,15 +174,19 @@ export function mount(host){
  <details><summary>读图、装备与样本限制</summary>
  <p>横轴是崛起总血量，基准 150，每档 +10，假设花链可加 100。纵轴是达到阈值的配对招式占比。虚线为世界参照，重合时只看得到一条。连线只帮助读图。两击指连续承受两次同一判定且中间不回血，包括一击力尽。</p>
  <p>近战、五耐归零。伤害取整前为威力 × 80 ÷（防御 + 80）× 任务倍率 × 怒态倍率 × 特定招式修正，最后向下取整。无额外 0.8、技能减伤、防御鸟、劫血及持续伤害。只对雪花沉睡的直线和横扫冰束按冰缠乘 1.10 / 1.40 / 1.70。怒态是倍率情景，不保证所有判定均能在所选状态和位阶出现。</p>
- <p>开荒按目标怪物和位阶匹配本作未强化五件套。世界上位用 α，大师位用 α+。只取初始防御，不计套装技能和耐性。这是做齐同怪防具后的对照，初见时未必能凑齐。上位含更新古龙等任务。终盘采用客制满强化雪崩 γ 与满强化岚龙套。世界选固定任务，迅龙含历史活动，普通个体也有单独标注。崛起用普通地图怪异调查 300 级，钢龙和炎王龙取怪异克服，冰呪龙取烈祸活动。“双方强化”排除世界普通个体，仍含克服。两作任务难度不保证对等。</p>
+ <p>开荒按目标和位阶匹配未强化五件套，只计初防。毕业装为客制满强化雪崩 γ 和满强化岚龙套。普通大师回测沿用大师位开荒的 14 对普通任务，只换装备。调查按普通地图主目标的攻击列取值，钢龙和炎王龙为怪异克服。世界没有对应调查等级，故不汇总跨难度结果。迅龙含历史活动。雪花沉睡与烈祸冰呪龙单列。各组都不能代表两作全部终盘难度。</p>
  <p>每种怪物每阶段取一组代表任务。理论等效用相同威力下两作伤害系数比，不含单招修正。配对等效用相近动作单段掉血之比（崛起 ÷ 世界）乘基准血量。两项依次对招式、同怪各位阶、怪物取中位数。绿鸟需求向上取到十血档。风险占比依相同层次取平均，各怪等权。秒杀率按与基准差值最小的全部档位展示，零风险平台不能推导唯一等效血量。抽样不按出招频率加权，不代表实战猫车概率。</p></details>
  <details><summary>任务来源与逐招配对</summary><div id="list"></div></details>
  <nav><button id="raw">下载配对数据 CSV</button><button id="curve">下载曲线 CSV</button></nav></details>`;
  const el=id=>root.getElementById(id),num=id=>+el(id).value;
  el('s').value=4;el('m').value=1;
  function render(reset){
-  const s=num('s'),rage=num('r'),aug=num('a'),ice=num('i'),end=[3,5,6].includes(s);
-  if(reset)el('n').innerHTML='<option value="">全部怪物</option>'+[...new Set(model(s,rage,aug,ice).rows.map(q=>q.n))].map(n=>'<option>'+n+'</option>').join('');
+  const s=num('s'),rage=num('r'),aug=num('a'),ice=num('i'),end=[3,5,6,7].includes(s),anomaly=s===5||s===6;
+  if(reset){
+   const previous=el('n').value,names=[...new Set(cohort(s).map(q=>q.n))];
+   el('n').innerHTML=(s>=5?'':'<option value="">全部怪物</option>')+names.map(n=>'<option>'+n+'</option>').join('');
+   if(anomaly)el('n').value=names.includes(previous)?previous:'激昂金狮子';
+  }
   const o=model(s,rage,aug,ice,el('n').value);
   el('a').disabled=!end;el('i').disabled=!o.rows.some(q=>q.n==='冰呪龙');
   const c=o.curves[0];
@@ -181,14 +195,37 @@ export function mount(host){
    '<div class="hint">按配对招式的单次承伤比例折算，崛起 250 血约等于世界 <b>'+ (250/o.actual).toFixed(1)+'</b> 血。'+(c.world[0]===c.world[1]?'两条世界秒杀率基准重合，建议查看两击曲线。':'')+'</div>'+
    (end?'':'<details><summary>开荒装备 · 同怪同位阶未强化五件套（查看各套防御）</summary>'+table(['位阶','对应防具','世界初防','崛起初防'],o.rows.map(q=>[stages[q.k],q.n+'套',q.wd,q.rd]))+'</details>');
   el('list').innerHTML=o.rows.map(details).join('');
+  if(end){
+   const q=o.rows[0],panel=el('result');
+   const summary=s===3?'同怪普通大师任务 · 仅换毕业装，未纳入调查或特殊活动。':
+    q.n+' · 世界 '+q.kind+' '+q.wq+' ×'+q.w+' ／ 崛起 '+q.rq+' ×'+q.r;
+   panel.insertAdjacentHTML('afterbegin','<div class="hint"><b>'+summary+'</b><br>世界 '+q.wd+' 防 · 崛起 '+q.rd+' 防'+(s===3?'':' · 两项任务强度不同，只作单怪参照。')+'</div>');
+   if(s>=5){
+    const old=panel.querySelectorAll('.hint')[1];
+    if(old)old.remove();
+    panel.querySelector('th').textContent='本组伤害折算';
+   }
+   if(anomaly){
+    const a=model(5,rage,aug,ice,q.n),b=model(6,rage,aug,ice,q.n);
+    const lines=[a,b].map((v,j)=>[j?300:180,'×'+v.rows[0].r,median(v.rows[0].hits.map(h=>h.R)),...v.curves.slice(0,2).map(c=>pct(c.rise[5]))]);
+    panel.insertAdjacentHTML('beforeend','<b>同怪同装备 · 普通地图怪异调查</b>'+table(['等级','攻击倍率','单击掉血中位数','200 血一击力尽','200 血两击内力尽'],lines)+
+     '<details><summary>逐招比较 Lv180 和 Lv300（掉血）</summary>'+table(['动作','Lv180','Lv300','增加'],a.rows[0].hits.map((h,j)=>[h.name,h.R,b.rows[0].hits[j].R,b.rows[0].hits[j].R-h.R]))+'</details>');
+   }
+  }
   const rows=[['血量',...labels],...[150,200].map((h,i)=>['世界 '+h,...o.curves.map(t=>pct(t.world[i]))]),...hp.map((h,i)=>['崛起 '+h,...o.curves.map(t=>pct(t.rise[i]))])];
   function plot(){
-   const t=o.curves[num('m')];
-   el('plot').innerHTML=['● 崛起 · 150–250','━ 世界 150 · '+pct(t.world[0]),'┄ 世界 200 · '+pct(t.world[1])].map((v,i)=>'<strong style="color:'+colors[i]+'">'+v+'</strong>').join('')+
-   '<div class="scroll">'+chart(t)+'</div><p>对应世界 150 血，'+nearest(t,0)+'。对应世界 200 血，'+nearest(t,1)+'。</p><details><summary>各血量档风险占比</summary>'+table(rows[0],rows.slice(1))+'</details>';
+   const t=o.curves[num('m')],other=anomaly?model(s===5?6:5,rage,aug,ice,el('n').value).curves[num('m')].rise:null;
+   el('plot').innerHTML=(anomaly?'<strong style="color:#8937ab">┄ 崛起 Lv'+(s===5?300:180)+'</strong>':'')+
+   ['● 崛起 '+(anomaly?(s===5?'Lv180':'Lv300'):'· 150–250'),'━ 世界 150 · '+pct(t.world[0]),'┄ 世界 200 · '+pct(t.world[1])].map((v,i)=>'<strong style="color:'+colors[i]+'">'+v+'</strong>').join('')+
+   '<div class="scroll">'+chart(t,other)+'</div><p>对应世界 150 血，'+nearest(t,0)+'。对应世界 200 血，'+nearest(t,1)+'。</p><details><summary>各血量档风险占比</summary>'+table(rows[0],rows.slice(1))+'</details>';
   }
   el('m').onchange=plot;plot();
   const file=[stages[s],el('n').value||'全部',rage?'怒':'未怒',end?'防'+(905+aug)+'冰缠'+ice:'未强化'].join('-');
+  if(anomaly){
+   const second=model(s===5?6:5,rage,aug,ice,el('n').value);
+   rows.slice(3).forEach(r=>r[0]=r[0].replace('崛起',s===5?'Lv180':'Lv300'));
+   rows.push(...hp.map((h,i)=>[(s===5?'Lv300 ':'Lv180 ')+h,...second.curves.map(t=>pct(t.rise[i]))]));
+  }
   el('curve').onclick=()=>download(rows,file+'-曲线');
   el('raw').onclick=()=>download([['阶段','怪物','世界任务','个体','崛起任务','世界防','崛起防','世界倍率','崛起倍率','世界怒修正','崛起怒修正','动作','世界判定','崛起判定','世界威力','崛起威力','冰缠修正','世界伤害','崛起伤害','世界任务链接','世界数据','崛起数据'],...o.rows.flatMap(q=>q.hits.map(h=>[stages[q.k],q.n,q.wq,q.kind,q.rq,q.wd,q.rd,q.w,q.r,rage?q.wr:1,rage?q.rr:1,h.name,h.wn,h.rn,h.a,h.b,h.f,h.W,h.R,q.qs,q.ws,q.rs]))],file+'-招式');
  }
