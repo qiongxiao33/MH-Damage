@@ -46,7 +46,7 @@ const pairs=[
 {"n":"冰呪龙","k":3,"wq":"M★6 The Place Where Winter Sleeps","kind":"历战王","rq":"MR6 烈祸袭来：雪花纷飞","w":18.75,"r":21,"wr":1.15,"rr":1.1,"ws":"https://mhworld.kiranico.com/en/monsters/J1pFn/velkhana","qs":"https://mhworld.kiranico.com/en/quests/6P8Vw/the-place-where-winter-sleeps","rs":"https://mhrise.mhrice.info/monster/124_00.html","tb":null,"moves":[["绕咬",40,40,"回り込みかみつき","回り込みかみつき"],["尾刺",60,60,"王_尻尾突き刺し","尻尾突き刺し"],["滑翔",40,40,"空中突進(本体)","滑空攻撃"],["扫尾",60,60,"王_尻尾なぎ払い","尻尾なぎ払い"],["突进",40,40,"突進","突進"],["后退尾刺",60,60,"王_バクステ尻尾","尻尾突き刺し後退"],["冰浪",70,65,"氷ウェーブ1","氷ウェーブ"],["直线吐息",80,70,"直線レーザー","極低温ブレス"],["横扫吐息",100,60,"角度レーザー","横薙ぎブレス"],["终结吐息",90,100,"王_超必レーザー","アブソリュートゼロ"]]},
 {"n":"雷狼龙","k":3,"wq":"M★6 The Wrath of Thunder Descends","kind":"历战","rq":"调查 Lv300 · 怪异化雷狼龙","w":12.4,"r":17.9,"wr":1.1,"rr":1.2,"ws":"https://mhworld.kiranico.com/en/monsters/Ak8TZ/zinogre","qs":"https://mhworld.kiranico.com/en/quests/ALvgO/the-wrath-of-thunder-descends","rs":"https://mhrise.mhrice.info/monster/057_00.html","tb":"3","moves":[["前爪",30,55,"牽制パンチ_左","連続前脚攻撃（左）"],["重拳",70,80,"強パンチ_左","強パンチ（左）_連続前脚攻撃が変化"],["头槌",30,40,"牽制頭突き_左","頭突き（頭）"],["肩撞",50,55,"ショルダータックル_右","ショルダータックル"],["甩尾",30,65,"尻尾牽制","後方尻尾攻撃"],["范围甩尾",50,55,"尻尾範囲","後方尻尾範囲攻撃"],["砸尾",70,50,"尻尾叩きつけ","叩きつけ"],["后空翻",70,70,"サマーソルト","サマーソルト攻撃"],["飞扑",30,50,"飛びかかり","飛びかかり攻撃"],["冲锋",50,50,"突進","突進"],["雷光虫弹",40,40,"雷光虫弾_汎用","雷光虫弾シェル"]]}
 ];
-const stages=['下位','上位','大师位','毕业装 · 双方普通大师任务','开荒合计','怪异 Lv180 · 单怪参照','怪异 Lv300 · 单怪参照','特殊活动 · 冰呪龙'];
+const stages=['下位','上位','大师位','毕业装 · 双方普通大师任务','开荒合计','终盘基准 · 怪异 Lv180','高等级对照 · 怪异 Lv300','特殊活动 · 冰呪龙'];
 const investigations=pairs.filter(q=>q.k===3&&q.tb);
 const at180={2:15.7,3:15.6,4:15.55,8:15.55};
 function cohort(stage){
@@ -163,7 +163,7 @@ export function mount(host){
  .hint{background:#e4f5ee;border-left:4px solid #17a48a;padding:10px 14px;margin:10px 0}strong{display:inline-block;margin-right:16px}
  @media(max-width:560px){.box>summary{font-size:17px}td,th{padding:7px;font-size:13px}nav{gap:6px}}
  </style><details class="box" open><summary>绿鸟要吃到多少血？两作共有怪物的生存曲线</summary>
- <p>22 种大型怪物 · 本区独立选择任务与怪物，不跟随上方招式表。毕业装用于普通大师任务回测。怪异调查只做单怪参照，可直接比较 Lv180 与 Lv300。</p>
+ <p>曙光终盘以普通地图怪异调查 Lv180 为基准，Lv300 仅供高等级对照。本区独立选择任务与怪物，不跟随上方招式表。跨作调查按单怪展示，普通大师任务回测单列。</p>
  <nav><label>任务阶段<select id="s">${options(stages)}</select></label><label>怪物<select id="n"></select></label>
  <label>双方状态<select id="r"><option value="1">怒后</option><option value="0">未怒</option></select></label>
  <label>岚龙套<select id="a"><option value="0">905 防 · 无炼化</option><option value="25">930 防 · 每件 +5</option></select></label>
@@ -179,7 +179,7 @@ export function mount(host){
  <details><summary>任务来源与逐招配对</summary><div id="list"></div></details>
  <nav><button id="raw">下载配对数据 CSV</button><button id="curve">下载曲线 CSV</button></nav></details>`;
  const el=id=>root.getElementById(id),num=id=>+el(id).value;
- el('s').value=4;el('m').value=1;
+ el('s').value=5;el('m').value=1;
  function render(reset){
   const s=num('s'),rage=num('r'),aug=num('a'),ice=num('i'),end=[3,5,6,7].includes(s),anomaly=s===5||s===6;
   if(reset){
@@ -214,17 +214,17 @@ export function mount(host){
   }
   const rows=[['血量',...labels],...[150,200].map((h,i)=>['世界 '+h,...o.curves.map(t=>pct(t.world[i]))]),...hp.map((h,i)=>['崛起 '+h,...o.curves.map(t=>pct(t.rise[i]))])];
   function plot(){
-   const t=o.curves[num('m')],other=anomaly?model(s===5?6:5,rage,aug,ice,el('n').value).curves[num('m')].rise:null;
-   el('plot').innerHTML=(anomaly?'<strong style="color:#8937ab">┄ 崛起 Lv'+(s===5?300:180)+'</strong>':'')+
+   const t=o.curves[num('m')],other=s===6?model(5,rage,aug,ice,el('n').value).curves[num('m')].rise:null;
+   el('plot').innerHTML=(other?'<strong style="color:#8937ab">┄ 崛起 Lv180 基准</strong>':'')+
    ['● 崛起 '+(anomaly?(s===5?'Lv180':'Lv300'):'· 150–250'),'━ 世界 150 · '+pct(t.world[0]),'┄ 世界 200 · '+pct(t.world[1])].map((v,i)=>'<strong style="color:'+colors[i]+'">'+v+'</strong>').join('')+
    '<div class="scroll">'+chart(t,other)+'</div><p>对应世界 150 血，'+nearest(t,0)+'。对应世界 200 血，'+nearest(t,1)+'。</p><details><summary>各血量档风险占比</summary>'+table(rows[0],rows.slice(1))+'</details>';
   }
   el('m').onchange=plot;plot();
   const file=[stages[s],el('n').value||'全部',rage?'怒':'未怒',end?'防'+(905+aug)+'冰缠'+ice:'未强化'].join('-');
-  if(anomaly){
-   const second=model(s===5?6:5,rage,aug,ice,el('n').value);
-   rows.slice(3).forEach(r=>r[0]=r[0].replace('崛起',s===5?'Lv180':'Lv300'));
-   rows.push(...hp.map((h,i)=>[(s===5?'Lv300 ':'Lv180 ')+h,...second.curves.map(t=>pct(t.rise[i]))]));
+  if(anomaly)rows.slice(3).forEach(r=>r[0]=r[0].replace('崛起',s===5?'Lv180':'Lv300'));
+  if(s===6){
+   const second=model(5,rage,aug,ice,el('n').value);
+   rows.push(...hp.map((h,i)=>['Lv180 '+h,...second.curves.map(t=>pct(t.rise[i]))]));
   }
   el('curve').onclick=()=>download(rows,file+'-曲线');
   el('raw').onclick=()=>download([['阶段','怪物','世界任务','个体','崛起任务','世界防','崛起防','世界倍率','崛起倍率','世界怒修正','崛起怒修正','动作','世界判定','崛起判定','世界威力','崛起威力','冰缠修正','世界伤害','崛起伤害','世界任务链接','世界数据','崛起数据'],...o.rows.flatMap(q=>q.hits.map(h=>[stages[q.k],q.n,q.wq,q.kind,q.rq,q.wd,q.rd,q.w,q.r,rage?q.wr:1,rage?q.rr:1,h.name,h.wn,h.rn,h.a,h.b,h.f,h.W,h.R,q.qs,q.ws,q.rs]))],file+'-招式');

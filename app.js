@@ -17,7 +17,7 @@ function options(entry){
     augment:totalAugment()/5,ice:Number(el('ice').value),normal:el('state').value==='normal'};
 }
 function compare(){
-  const is180=el('series').value==='ar180'||el('sel').value.startsWith('ar180');
+  const is180=el('series').value!=='ar'&&!el('sel').value.startsWith('ar300');
   const entry=catalog.find(e=>e.q.id===(is180?'ar180-valstrax':'ar300-valstrax'));
   const caption=el('bars').previousElementSibling?.querySelector('small');
   if(caption)caption.textContent='普通地图 Lv.'+(is180?180:300)+' / 不触发天衣无缝';
@@ -111,7 +111,8 @@ function start(db){
   filter.id='series';
   filter.setAttribute('aria-label','任务系列');
   for(const [id,title] of Object.entries({'':'全部系列',story:'开荒',at:'世界 · 历战王',tempered:'冰原 · 历战（不含王）',ib:'冰原 · 其他终盘',mr:'曙光 · 大师任务',hazard:'曙光 · 烈祸袭来',ar:'曙光 · 调查 Lv.300',special:'曙光 · 特别探究'}))filter.add(new Option(title,id));
-  filter.add(new Option('曙光 · 调查 Lv.180','ar180'),filter.querySelector('option[value="ar"]'));
+  filter.add(new Option('曙光 · 调查 Lv.180（终盘基准）','ar180'),filter.querySelector('option[value="ar"]'));
+  filter.value='ar180';
   el('game').after(filter);
   const info=document.createElement('details');
   info.style.cssText='margin:12px auto;padding:12px 16px;line-height:1.8;max-width:1200px;cursor:pointer';
@@ -140,7 +141,7 @@ function start(db){
     const panel=document.createElement('section');
     panel.id='survival';
     info.before(panel);
-    import('./survival.js?level=180').then(mod=>mod.mount(panel)).catch(error=>{
+    import('./survival.js?baseline=180').then(mod=>mod.mount(panel)).catch(error=>{
       panel.textContent='生存曲线加载失败，请刷新后重试。';
       console.error(error);
     });
